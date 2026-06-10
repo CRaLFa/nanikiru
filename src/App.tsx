@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { isAgari } from './agari.ts'
 import './App.scss'
 
 const initTiles = () => {
@@ -29,6 +30,13 @@ function App() {
   const [hands, setHands] = useState<number[]>([])
   const [selected, setSelected] = useState(-1)
   const [drawn, setDrawn] = useState(false)
+
+  // 手牌が描画された後に和了判定を行う
+  useEffect(() => {
+    if (isAgari(hands)) {
+      window.alert(drawn ? 'ツモ和了!' : '天和!')
+    }
+  }, [hands, drawn])
 
   const getHandClass = (idx: number) => {
     const classes = ['hand']
