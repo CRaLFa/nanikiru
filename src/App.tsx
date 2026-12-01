@@ -26,6 +26,9 @@ const getImageUrl = (hand: number) => {
   return `${import.meta.env.BASE_URL}images/${fileName}`
 }
 
+// 配牌のたびに画像の取得を待って表示が遅れないよう、34 種類を最初に全部読み込んでおく。
+for (let tile = 0; tile < 34; tile++) new Image().src = getImageUrl(tile)
+
 const HONOR_NAMES = ['東', '南', '西', '北', '中', '發', '白']
 const NUMBER_NAMES = ['一', '二', '三', '四', '五', '六', '七', '八', '九']
 const SUIT_NAMES = ['萬', '索', '筒']
