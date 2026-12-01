@@ -25,3 +25,6 @@ dist-ssr
 *.sw?
 
 *.tsbuildinfo
+
+# yomiyasu の推敲記録
+.yomiyasu
