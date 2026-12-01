@@ -42,10 +42,14 @@ button {
   color: inherit;
   background-color: #1a1a1a;
   cursor: pointer;
-  transition: border-color 0.25s;
+  transition: border-color 0.25s, scale 0.1s;
 }
 button:hover {
   border-color: #ffffff;
+}
+/* 押したことが分かるよう、押している間だけ少し縮める。選んだ牌を浮かせる transform と重ならないよう scale で縮める */
+button:not(:disabled):active {
+  scale: 0.94;
 }
 button:focus,
 button:focus-visible {
