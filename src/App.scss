@@ -39,6 +39,12 @@
 
 .hand {
   width: var(--hand-w);
+  // button の既定の見た目を消して、牌の画像だけを見せる
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: none;
+  font-size: inherit;
 
   &.selected {
     transform: translateY(calc(var(--hand-rise) * -1));
@@ -48,10 +54,59 @@
     margin-left: calc(var(--hand-w) / 2);
   }
 
+  &:disabled {
+    cursor: default;
+  }
+
   > img {
     width: 100%;
     object-fit: contain;
-    cursor: pointer;
+  }
+
+  // ヒント (切った後の向聴数と受け入れ枚数)
+  > .tip {
+    display: block;
+    color: rgba(255, 255, 255, 0.87);
+    font-size: calc(var(--hand-w) * 0.21);
+    line-height: 1.2;
+
+    &.best {
+      color: #ffe066;
+      font-weight: 700;
+    }
+  }
+}
+
+.ukeire {
+  margin: 0 0 1em;
+  padding: 0 1em;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.3em;
+
+  > img {
+    width: calc(var(--hand-w) / 2);
+  }
+}
+
+.hint {
+  margin: -1em 0 1em;
+  padding: 0 1em;
+  font-size: 0.9em;
+}
+
+.buttons {
+  margin-bottom: 1.5em;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5em;
+
+  > button:disabled {
+    opacity: 0.4;
+    cursor: default;
   }
 }
 
@@ -87,5 +142,29 @@
     font-size: 1.4em;
     font-weight: 700;
     text-align: right;
+  }
+}
+
+.info {
+  margin: 0;
+}
+
+// 捨てた牌は手牌の半分の幅で、捨てた順に並べる
+#river {
+  margin: 2em auto 0;
+  width: 90vw;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: calc(var(--hand-w) / 30);
+
+  > img {
+    width: calc(var(--hand-w) / 2);
+
+    // 横向きにすると幅が牌の高さ (幅の約 1.33 倍) になるので、はみ出す分を左右に空ける
+    &.riichi {
+      transform: rotate(90deg);
+      margin: 0 calc(var(--hand-w) / 2 * 0.17);
+    }
   }
 }
