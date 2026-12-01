@@ -93,6 +93,7 @@ function App() {
     <>
       <h1>何切る?</h1>
       <div id='hands'>
+        {hands.length === 0 && <p className='lead'>配牌から 1 枚ずつ切って、和了を目指そう。</p>}
         {hands.map((hand, i) => (
           <div key={i} className={getHandClass(i)}>
             <img src={getImageUrl(hand)} onClick={() => handClicked(i)} />

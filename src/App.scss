@@ -15,6 +15,12 @@ $handW: 6vw;
   column-gap: calc($handW / 30);
 }
 
+.lead {
+  align-self: center;
+  margin: 0;
+  font-size: 1.2em;
+}
+
 .hand {
   width: $handW;
 
