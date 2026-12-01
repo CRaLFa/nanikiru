@@ -25,6 +25,14 @@ const getImageUrl = (hand: number) => {
   return `${import.meta.env.BASE_URL}images/${fileName}`
 }
 
+const HONOR_NAMES = ['東', '南', '西', '北', '中', '發', '白']
+const NUMBER_NAMES = ['一', '二', '三', '四', '五', '六', '七', '八', '九']
+const SUIT_NAMES = ['萬', '索', '筒']
+
+// 牌の名前 (画像の代替テキストに使う)
+const getTileName = (tile: number) =>
+  tile < 7 ? HONOR_NAMES[tile] : NUMBER_NAMES[(tile - 7) % 9] + SUIT_NAMES[Math.floor((tile - 7) / 9)]
+
 let deck: number[]
 
 function App() {
@@ -62,10 +70,6 @@ function App() {
   }
 
   const handClicked = (idx: number) => {
-    // 和了した後は配牌し直すまで牌を切れない
-    if (agari) {
-      return
-    }
     if (idx === selected) {
       if (deck.length < 1) {
         window.alert('山に牌がありません')
@@ -99,11 +103,19 @@ function App() {
       <div id='hands'>
         {hands.length === 0 && <p className='lead'>配牌から 1 枚ずつ切って、和了を目指そう。</p>}
         {hands.map((hand, i) => (
-          <div key={i} className={getHandClass(i)}>
-            <img src={getImageUrl(hand)} onClick={() => handClicked(i)} />
-          </div>
+          // 和了した後は配牌し直すまで牌を切れない
+          <button
+            key={i}
+            className={getHandClass(i)}
+            aria-pressed={i === selected}
+            disabled={agari}
+            onClick={() => handClicked(i)}
+          >
+            <img src={getImageUrl(hand)} alt={getTileName(hand)} />
+          </button>
         ))}
       </div>
+      {hands.length > 0 && !agari && <p className='hint'>牌を 1 回押すと選び、もう 1 回押すと切る。</p>}
       {agari && (
         <div className='result' role='status'>
           <h2>ツモ和了!</h2>
@@ -131,7 +143,7 @@ function App() {
       </div>
       {river.length > 0 && (
         <div id='river' aria-label='河'>
-          {river.map((tile, i) => <img key={i} src={getImageUrl(tile)} />)}
+          {river.map((tile, i) => <img key={i} src={getImageUrl(tile)} alt={getTileName(tile)} />)}
         </div>
       )}
     </>
