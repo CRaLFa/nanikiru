@@ -1,4 +1,16 @@
-$handW: 6vw;
+// 牌の幅と、選択した牌が浮く量 (牌の高さに対する割合)。
+// 狭い画面では手牌を 2 段に折り返し、牌を大きく表示する。
+:root {
+  --hand-w: 6vw;
+  --hand-rise: 42%;
+}
+
+@media (max-width: 600px) {
+  :root {
+    --hand-w: 12.5vw;
+    --hand-rise: 25%;
+  }
+}
 
 #root {
   margin: 0 auto;
@@ -8,28 +20,32 @@ $handW: 6vw;
 
 #hands {
   margin: 2em 0;
-  height: calc($handW * 2);
+  // 選択した牌が浮く分の余白を上に取る (牌の高さは幅の約 1.33 倍)
+  padding-top: calc(var(--hand-w) * 0.6);
+  min-height: calc(var(--hand-w) * 1.33);
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
   align-items: flex-end;
-  column-gap: calc($handW / 30);
+  gap: calc(var(--hand-w) * 0.45) calc(var(--hand-w) / 30);
 }
 
 .lead {
   align-self: center;
   margin: 0;
+  padding: 0 1em;
   font-size: 1.2em;
 }
 
 .hand {
-  width: $handW;
+  width: var(--hand-w);
 
   &.selected {
-    align-self: flex-start;
+    transform: translateY(calc(var(--hand-rise) * -1));
   }
 
   &.drawn {
-    margin-left: calc($handW / 2);
+    margin-left: calc(var(--hand-w) / 2);
   }
 
   > img {
