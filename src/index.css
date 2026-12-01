@@ -16,17 +16,18 @@
 
 body {
   margin: 0;
-  /* 河が伸びても手牌の位置が動かないように、縦方向は中央に寄せず上から並べる */
+  /* 和了の結果などが出ても上の要素が動かないように、縦方向は中央に寄せず上から並べる */
   display: flex;
   place-items: start center;
   box-sizing: border-box;
-  padding: 8vh 0 2em;
+  padding: 2vh 0 2em;
   min-width: 320px;
   min-height: 100vh;
   background-color: #037843;
 }
 
 h1 {
+  margin: 0.3em 0;
   font-size: 3.2em;
   line-height: 1.1;
 }

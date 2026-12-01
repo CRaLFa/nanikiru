@@ -132,6 +132,20 @@ function App() {
     <>
       <h1>何切る?</h1>
       {hands.length > 0 && <p className='info'>山の残り {deck.length} 枚 / {river.length + 1} 巡目{riichiAt !== null && ' / 立直中'}</p>}
+      {/* 実際の卓と同じく、河は手牌の向こう側 (画面の上) に置く */}
+      {hands.length > 0 && (
+        <div id='river' aria-label='河'>
+          {river.map((tile, i) => (
+            // 立直を宣言した牌は横向きに置く
+            <img
+              key={i}
+              className={i + 1 === riichiAt ? 'riichi' : undefined}
+              src={getImageUrl(tile)}
+              alt={getTileName(tile) + (i + 1 === riichiAt ? ' (立直)' : '')}
+            />
+          ))}
+        </div>
+      )}
       <div id='hands'>
         {hands.length === 0 && <p className='lead'>配牌から 1 枚ずつ切って、和了を目指そう。</p>}
         {hands.map((hand, i) => (
@@ -209,19 +223,6 @@ function App() {
           配牌 (リセット)
         </button>
       </div>
-      {river.length > 0 && (
-        <div id='river' aria-label='河'>
-          {river.map((tile, i) => (
-            // 立直を宣言した牌は横向きに置く
-            <img
-              key={i}
-              className={i + 1 === riichiAt ? 'riichi' : undefined}
-              src={getImageUrl(tile)}
-              alt={getTileName(tile) + (i + 1 === riichiAt ? ' (立直)' : '')}
-            />
-          ))}
-        </div>
-      )}
     </>
   )
 }

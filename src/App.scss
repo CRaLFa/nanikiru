@@ -150,9 +150,11 @@
 }
 
 // 捨てた牌は手牌の半分の幅で、捨てた順に並べる
+// 最初の 1 枚を切ったときに手牌が下へずれないよう、空でも牌 1 段分の高さを取る
 #river {
-  margin: 2em auto 0;
+  margin: 1em auto 0;
   width: 90vw;
+  min-height: calc(var(--hand-w) / 2 * 1.33);
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
