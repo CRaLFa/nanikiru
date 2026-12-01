@@ -65,8 +65,18 @@
 }
 
 .hint {
-  margin: -1em 0 2em;
+  margin: -1em 0 1em;
+  padding: 0 1em;
   font-size: 0.9em;
+}
+
+.buttons {
+  margin-bottom: 1.5em;
+
+  > button:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
 }
 
 .reset {
@@ -119,5 +129,11 @@
 
   > img {
     width: calc(var(--hand-w) / 2);
+
+    // 横向きにすると幅が牌の高さ (幅の約 1.33 倍) になるので、はみ出す分を左右に空ける
+    &.riichi {
+      transform: rotate(90deg);
+      margin: 0 calc(var(--hand-w) / 2 * 0.17);
+    }
   }
 }

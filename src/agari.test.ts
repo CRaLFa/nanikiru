@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isAgari } from './agari.ts'
+import { isAgari, isTenpai } from './agari.ts'
 
 // 牌番号の対応:
 // 0-6: 字牌 (東南西北中發白), 7-15: 萬子 1-9, 16-24: 索子 1-9, 25-33: 筒子 1-9
@@ -64,5 +64,28 @@ describe('isAgari', () => {
       expect(isAgari([7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 29])).toBe(false)
       expect(isAgari([])).toBe(false)
     })
+  })
+})
+
+describe('isTenpai', () => {
+  it('あと 1 枚で和了になる 13 枚をテンパイとする', () => {
+    expect(isTenpai([7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 29])).toBe(true)
+  })
+
+  it('七対子と国士無双のテンパイも認める', () => {
+    expect(isTenpai([7, 7, 9, 9, 16, 16, 20, 20, 25, 25, 0, 0, 4])).toBe(true)
+    expect(isTenpai([0, 1, 2, 3, 4, 5, 6, 7, 15, 16, 24, 25, 33])).toBe(true)
+  })
+
+  it('和了まで 2 枚以上かかる手はテンパイとしない', () => {
+    expect(isTenpai([7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 29, 0])).toBe(false)
+  })
+
+  it('待ちの牌を手牌で 4 枚使い切っていればテンパイとしない (萬1111 の単騎待ち)', () => {
+    expect(isTenpai([7, 7, 7, 7, 16, 17, 18, 19, 20, 21, 31, 32, 33])).toBe(false)
+  })
+
+  it('13 枚以外は判定対象外とする', () => {
+    expect(isTenpai([7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 29, 29])).toBe(false)
   })
 })

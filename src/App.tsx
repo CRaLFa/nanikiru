@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { isAgari } from './agari.ts'
+import { isAgari, isTenpai } from './agari.ts'
 import './App.scss'
 import { judgeYaku, YAKUMAN } from './yaku.ts'
 
@@ -40,9 +40,12 @@ function App() {
   const [selected, setSelected] = useState(-1)
   const [drawn, setDrawn] = useState(false)
   const [river, setRiver] = useState<number[]>([])
+  // 立直を宣言した直後の河の枚数 (宣言していなければ null)
+  const [riichiAt, setRiichiAt] = useState<number | null>(null)
 
   // 画面には場風や自風の状態がないので、東場の東家 (親) のツモ和了として役を判定する。
   // 配牌のままの和了は第一ツモ (天和)、山の最後の牌での和了は海底摸月として扱う。
+  // 最初の打牌での立直はダブル立直、立直した直後のツモでの和了は一発として扱う。
   const agari = isAgari(hands)
   const yaku = agari
     ? judgeYaku(hands, {
@@ -51,6 +54,9 @@ function App() {
       roundWind: 0,
       seatWind: 0,
       firstDraw: !drawn,
+      riichi: riichiAt !== null,
+      doubleRiichi: riichiAt === 1,
+      ippatsu: riichiAt === river.length,
       lastTile: drawn && deck.length === 0,
     })
     : []
@@ -69,20 +75,30 @@ function App() {
     return classes.join(' ')
   }
 
+  // 選んでいる牌を切るとテンパイになる時だけ立直できる
+  const canRiichi = riichiAt === null && selected >= 0 && isTenpai(hands.filter((_, i) => i !== selected))
+
+  const discard = (idx: number, declareRiichi = false) => {
+    if (deck.length < 1) {
+      window.alert('山に牌がありません')
+      resetHands()
+      return
+    }
+    setSelected(-1)
+    // 山から引く処理は副作用なので、StrictMode で 2 回呼ばれる更新関数の中では行わない
+    const arr = sort(hands.filter((_, i) => i !== idx))
+    arr.push(deck.shift()!)
+    setHands(arr)
+    setRiver([...river, hands[idx]])
+    setDrawn(true)
+    if (declareRiichi) {
+      setRiichiAt(river.length + 1)
+    }
+  }
+
   const handClicked = (idx: number) => {
     if (idx === selected) {
-      if (deck.length < 1) {
-        window.alert('山に牌がありません')
-        resetHands()
-        return
-      }
-      setSelected(-1)
-      // 山から引く処理は副作用なので、StrictMode で 2 回呼ばれる更新関数の中では行わない
-      const arr = sort(hands.filter((_, i) => i !== idx))
-      arr.push(deck.shift()!)
-      setHands(arr)
-      setRiver([...river, hands[idx]])
-      setDrawn(true)
+      discard(idx)
     } else {
       setSelected(idx)
     }
@@ -92,6 +108,7 @@ function App() {
     setDrawn(false)
     setSelected(-1)
     setRiver([])
+    setRiichiAt(null)
     deck = initTiles()
     setHands(sort(deck.splice(0, 14)))
   }
@@ -99,23 +116,38 @@ function App() {
   return (
     <>
       <h1>何切る?</h1>
-      {hands.length > 0 && <p className='info'>山の残り {deck.length} 枚 / {river.length + 1} 巡目</p>}
+      {hands.length > 0 && <p className='info'>山の残り {deck.length} 枚 / {river.length + 1} 巡目{riichiAt !== null && ' / 立直中'}</p>}
       <div id='hands'>
         {hands.length === 0 && <p className='lead'>配牌から 1 枚ずつ切って、和了を目指そう。</p>}
         {hands.map((hand, i) => (
-          // 和了した後は配牌し直すまで牌を切れない
+          // 和了した後は配牌し直すまで牌を切れない。立直した後は引いた牌しか切れない
           <button
             key={i}
             className={getHandClass(i)}
             aria-pressed={i === selected}
-            disabled={agari}
+            disabled={agari || (riichiAt !== null && i !== hands.length - 1)}
             onClick={() => handClicked(i)}
           >
             <img src={getImageUrl(hand)} alt={getTileName(hand)} />
           </button>
         ))}
       </div>
-      {hands.length > 0 && !agari && <p className='hint'>牌を 1 回押すと選び、もう 1 回押すと切る。</p>}
+      {hands.length > 0 && !agari && (
+        <>
+          <p className='hint'>
+            {riichiAt === null
+              ? '牌を 1 回押すと選び、もう 1 回押すと切る。テンパイになる牌を選ぶと立直できる。'
+              : '立直中は引いた牌しか切れない。'}
+          </p>
+          {riichiAt === null && (
+            <div className='buttons'>
+              <button disabled={!canRiichi} onClick={() => discard(selected, true)}>
+                選んだ牌で立直
+              </button>
+            </div>
+          )}
+        </>
+      )}
       {agari && (
         <div className='result' role='status'>
           <h2>ツモ和了!</h2>
@@ -143,7 +175,15 @@ function App() {
       </div>
       {river.length > 0 && (
         <div id='river' aria-label='河'>
-          {river.map((tile, i) => <img key={i} src={getImageUrl(tile)} alt={getTileName(tile)} />)}
+          {river.map((tile, i) => (
+            // 立直を宣言した牌は横向きに置く
+            <img
+              key={i}
+              className={i + 1 === riichiAt ? 'riichi' : undefined}
+              src={getImageUrl(tile)}
+              alt={getTileName(tile) + (i + 1 === riichiAt ? ' (立直)' : '')}
+            />
+          ))}
         </div>
       )}
     </>
