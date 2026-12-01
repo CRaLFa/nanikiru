@@ -38,3 +38,32 @@ $handW: 6vw;
   color: white;
   font-size: 1.6em;
 }
+
+.result {
+  margin: 0 auto 2em;
+  width: min(90vw, 20em);
+
+  > h2 {
+    margin: 0 0 0.5em;
+  }
+
+  > ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    display: flex;
+    justify-content: space-between;
+    padding: 0.2em 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.3);
+  }
+
+  .total {
+    margin: 0.5em 0 0;
+    font-size: 1.4em;
+    font-weight: 700;
+    text-align: right;
+  }
+}
