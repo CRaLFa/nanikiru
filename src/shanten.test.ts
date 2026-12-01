@@ -12,7 +12,7 @@ describe('calcShanten', () => {
     expect(calcShanten(hand('m123 m456 s789 p234 p99'))).toBe(-1)
   })
 
-  it('テンパイは 0', () => {
+  it('聴牌は 0', () => {
     expect(calcShanten(hand('m123 m456 s789 p23 p99'))).toBe(0)
   })
 
@@ -32,7 +32,7 @@ describe('calcShanten', () => {
     expect(calcShanten(hand('m12 m45 m78 s12 s45 z123'))).toBe(4)
   })
 
-  it('七対子のテンパイは 0', () => {
+  it('七対子の聴牌は 0', () => {
     expect(calcShanten(hand('m1133 s2255 p4477 z1'))).toBe(0)
   })
 

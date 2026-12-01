@@ -90,7 +90,7 @@ function App() {
     return classes.join(' ')
   }
 
-  // 選んでいる牌を切るとテンパイになる時だけ立直できる
+  // 選んでいる牌を切ると聴牌になる時だけ立直できる
   const canRiichi = riichiAt === null && selected >= 0 && isTenpai(hands.filter((_, i) => i !== selected))
 
   const discard = (idx: number, declareRiichi = false) => {
@@ -162,7 +162,7 @@ function App() {
         <>
           <p className='hint'>
             {riichiAt === null
-              ? '牌を 1 回押すと選び、もう 1 回押すと切る。テンパイになる牌を選ぶと立直できる。'
+              ? '牌を 1 回押すと選び、もう 1 回押すと切る。聴牌になる牌を選ぶと立直できる。'
               : '立直中は引いた牌しか切れない。'}
           </p>
           {selectedHint && (

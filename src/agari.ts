@@ -66,7 +66,7 @@ export const isAgari = (tiles: number[]): boolean => {
   return false
 }
 
-// 13 枚の手牌がテンパイ (あと 1 枚で和了) かどうかを判定する。
+// 13 枚の手牌が聴牌 (あと 1 枚で和了) かどうかを判定する。
 // 手牌で 4 枚使い切っている牌は待ちに数えない。
 export const isTenpai = (tiles: number[]): boolean =>
   tiles.length === 13

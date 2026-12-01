@@ -71,7 +71,7 @@ const kokushiShanten = (counts: number[]): number => {
   return 13 - yaochu.filter((c) => c >= 1).length - (yaochu.some((c) => c >= 2) ? 1 : 0)
 }
 
-// 13 枚か 14 枚の門前の手牌の向聴数を返す (0 がテンパイ、-1 が和了)。
+// 13 枚か 14 枚の門前の手牌の向聴数を返す (0 が聴牌、-1 が和了)。
 // 4 面子 1 雀頭・七対子・国士無双のうち最も小さいものを採る。
 export const calcShanten = (tiles: number[]): number => {
   const counts = countTiles(tiles)
