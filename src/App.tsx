@@ -170,7 +170,7 @@ function App() {
       )}
       <div className='buttons'>
         <button className='reset' onClick={resetHands}>
-          配牌（リセット）
+          配牌 (リセット)
         </button>
       </div>
       {river.length > 0 && (
