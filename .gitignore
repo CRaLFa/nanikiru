@@ -26,5 +26,8 @@ dist-ssr
 
 *.tsbuildinfo
 
+# cf のビルド出力
+.cloudflare
+
 # yomiyasu の推敲記録
 .yomiyasu
