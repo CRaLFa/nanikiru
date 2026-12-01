@@ -31,6 +31,7 @@ function App() {
   const [hands, setHands] = useState<number[]>([])
   const [selected, setSelected] = useState(-1)
   const [drawn, setDrawn] = useState(false)
+  const [river, setRiver] = useState<number[]>([])
 
   // 画面には場風や自風の状態がないので、東場の東家 (親) のツモ和了として役を判定する。
   // 配牌のままの和了は第一ツモ (天和)、山の最後の牌での和了は海底摸月として扱う。
@@ -76,6 +77,7 @@ function App() {
       const arr = sort(hands.filter((_, i) => i !== idx))
       arr.push(deck.shift()!)
       setHands(arr)
+      setRiver([...river, hands[idx]])
       setDrawn(true)
     } else {
       setSelected(idx)
@@ -85,6 +87,7 @@ function App() {
   const resetHands = () => {
     setDrawn(false)
     setSelected(-1)
+    setRiver([])
     deck = initTiles()
     setHands(sort(deck.splice(0, 14)))
   }
@@ -92,6 +95,7 @@ function App() {
   return (
     <>
       <h1>何切る?</h1>
+      {hands.length > 0 && <p className='info'>山の残り {deck.length} 枚 / {river.length + 1} 巡目</p>}
       <div id='hands'>
         {hands.length === 0 && <p className='lead'>配牌から 1 枚ずつ切って、和了を目指そう。</p>}
         {hands.map((hand, i) => (
@@ -125,6 +129,11 @@ function App() {
           配牌（リセット）
         </button>
       </div>
+      {river.length > 0 && (
+        <div id='river' aria-label='河'>
+          {river.map((tile, i) => <img key={i} src={getImageUrl(tile)} />)}
+        </div>
+      )}
     </>
   )
 }

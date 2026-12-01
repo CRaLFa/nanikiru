@@ -89,3 +89,21 @@
     text-align: right;
   }
 }
+
+.info {
+  margin: 0;
+}
+
+// 捨てた牌は手牌の半分の幅で、捨てた順に並べる
+#river {
+  margin: 2em auto 0;
+  width: 90vw;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: calc(var(--hand-w) / 30);
+
+  > img {
+    width: calc(var(--hand-w) / 2);
+  }
+}

@@ -16,8 +16,11 @@
 
 body {
   margin: 0;
+  /* 河が伸びても手牌の位置が動かないように、縦方向は中央に寄せず上から並べる */
   display: flex;
-  place-items: center;
+  place-items: start center;
+  box-sizing: border-box;
+  padding: 8vh 0 2em;
   min-width: 320px;
   min-height: 100vh;
   background-color: #037843;
