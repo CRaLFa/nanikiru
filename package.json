@@ -1,5 +1,5 @@
 {
-  "name": "react-nanikiru",
+  "name": "nanikiru",
   "private": true,
   "version": "0.0.1",
   "type": "module",
@@ -9,7 +9,7 @@
     "lint": "eslint .",
     "test": "vitest run",
     "preview": "vite preview",
-    "deploy": "npm run build && gcloud storage rsync --recursive --delete-unmatched-destination-objects ./dist gs://1-441408-static/nanikiru"
+    "deploy": "npm run build && cf deploy dist"
   },
   "dependencies": {
     "react": "^18.3.1",
@@ -20,6 +20,7 @@
     "@types/react": "^18.3.3",
     "@types/react-dom": "^18.3.0",
     "@vitejs/plugin-react-swc": "^4.3.1",
+    "cf": "^1.0.0-rc.7",
     "eslint": "^9.9.0",
     "eslint-plugin-react-hooks": "^5.1.0-rc.0",
     "eslint-plugin-react-refresh": "^0.4.9",
