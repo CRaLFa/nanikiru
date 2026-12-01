@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { isAgari, isTenpai } from './agari.ts'
 import './App.scss'
+import { discardHints } from './shanten.ts'
 import { judgeYaku, YAKUMAN } from './yaku.ts'
 
 const initTiles = () => {
@@ -42,6 +43,7 @@ function App() {
   const [river, setRiver] = useState<number[]>([])
   // 立直を宣言した直後の河の枚数 (宣言していなければ null)
   const [riichiAt, setRiichiAt] = useState<number | null>(null)
+  const [showHints, setShowHints] = useState(false)
 
   // 画面には場風や自風の状態がないので、東場の東家 (親) のツモ和了として役を判定する。
   // 配牌のままの和了は第一ツモ (天和)、山の最後の牌での和了は海底摸月として扱う。
@@ -63,6 +65,19 @@ function App() {
   const totalHan = yaku.reduce((sum, y) => sum + y.han, 0)
   const yakumanCount = Math.floor(totalHan / YAKUMAN)
   const totalText = yakumanCount > 1 ? `${yakumanCount} 倍役満` : yakumanCount === 1 ? '役満' : `${totalHan} 翻`
+
+  // 切る牌を選べる間だけ、牌ごとの向聴数と受け入れを求める
+  const choosing = hands.length === 14 && !agari && riichiAt === null
+  const hints = useMemo(
+    () => showHints && choosing ? discardHints(hands, river) : null,
+    [showHints, choosing, hands, river],
+  )
+  // 切った後の向聴数が最も小さく、その中で受け入れ枚数が最も多い牌を目立たせる
+  const bestHint = hints && [...hints.values()].reduce((a, b) =>
+    b.shanten < a.shanten || (b.shanten === a.shanten && b.count > a.count) ? b : a
+  )
+  const selectedHint = hints?.get(hands[selected])
+  const getShantenText = (shanten: number) => shanten === 0 ? '聴牌' : `${shanten}向聴`
 
   const getHandClass = (idx: number) => {
     const classes = ['hand']
@@ -129,6 +144,17 @@ function App() {
             onClick={() => handClicked(i)}
           >
             <img src={getImageUrl(hand)} alt={getTileName(hand)} />
+            {hints?.has(hand) && (
+              <span
+                className={hints.get(hand)!.shanten === bestHint!.shanten && hints.get(hand)!.count === bestHint!.count
+                  ? 'tip best'
+                  : 'tip'}
+              >
+                {getShantenText(hints.get(hand)!.shanten)}
+                <br />
+                {hints.get(hand)!.count}枚
+              </span>
+            )}
           </button>
         ))}
       </div>
@@ -139,10 +165,20 @@ function App() {
               ? '牌を 1 回押すと選び、もう 1 回押すと切る。テンパイになる牌を選ぶと立直できる。'
               : '立直中は引いた牌しか切れない。'}
           </p>
+          {selectedHint && (
+            <p className='ukeire'>
+              受け入れ:
+              {selectedHint.ukeire.map((tile) => <img key={tile} src={getImageUrl(tile)} alt={getTileName(tile)} />)}
+              {selectedHint.ukeire.length} 種 {selectedHint.count} 枚
+            </p>
+          )}
           {riichiAt === null && (
             <div className='buttons'>
               <button disabled={!canRiichi} onClick={() => discard(selected, true)}>
                 選んだ牌で立直
+              </button>
+              <button aria-pressed={showHints} onClick={() => setShowHints(!showHints)}>
+                {showHints ? 'ヒントを隠す' : 'ヒントを表示'}
               </button>
             </div>
           )}
