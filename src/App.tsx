@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { isAgari } from './agari.ts'
 import './App.scss'
+import { judgeYaku, YAKUMAN } from './yaku.ts'
 
 const initTiles = () => {
   const tiles = [...Array(136).keys()].map((n) => n % 34)
@@ -31,12 +32,22 @@ function App() {
   const [selected, setSelected] = useState(-1)
   const [drawn, setDrawn] = useState(false)
 
-  // 手牌が描画された後に和了判定を行う
-  useEffect(() => {
-    if (isAgari(hands)) {
-      window.alert(drawn ? 'ツモ和了!' : '天和!')
-    }
-  }, [hands, drawn])
+  // 画面には場風や自風の状態がないので、東場の東家 (親) のツモ和了として役を判定する。
+  // 配牌のままの和了は第一ツモ (天和)、山の最後の牌での和了は海底摸月として扱う。
+  const agari = isAgari(hands)
+  const yaku = agari
+    ? judgeYaku(hands, {
+      winTile: hands[hands.length - 1],
+      tsumo: true,
+      roundWind: 0,
+      seatWind: 0,
+      firstDraw: !drawn,
+      lastTile: drawn && deck.length === 0,
+    })
+    : []
+  const totalHan = yaku.reduce((sum, y) => sum + y.han, 0)
+  const yakumanCount = Math.floor(totalHan / YAKUMAN)
+  const totalText = yakumanCount > 1 ? `${yakumanCount} 倍役満` : yakumanCount === 1 ? '役満' : `${totalHan} 翻`
 
   const getHandClass = (idx: number) => {
     const classes = ['hand']
@@ -50,6 +61,10 @@ function App() {
   }
 
   const handClicked = (idx: number) => {
+    // 和了した後は配牌し直すまで牌を切れない
+    if (agari) {
+      return
+    }
     if (idx === selected) {
       if (deck.length < 1) {
         window.alert('山に牌がありません')
@@ -57,13 +72,10 @@ function App() {
         return
       }
       setSelected(-1)
-      setHands(() => {
-        let arr = [...hands]
-        arr.splice(idx, 1)
-        arr = sort(arr)
-        arr.push(deck.shift()!)
-        return arr
-      })
+      // 山から引く処理は副作用なので、StrictMode で 2 回呼ばれる更新関数の中では行わない
+      const arr = sort(hands.filter((_, i) => i !== idx))
+      arr.push(deck.shift()!)
+      setHands(arr)
       setDrawn(true)
     } else {
       setSelected(idx)
@@ -81,12 +93,33 @@ function App() {
     <>
       <h1>何切る?</h1>
       <div id='hands'>
+        {hands.length === 0 && <p className='lead'>配牌から 1 枚ずつ切って、和了を目指そう。</p>}
         {hands.map((hand, i) => (
           <div key={i} className={getHandClass(i)}>
             <img src={getImageUrl(hand)} onClick={() => handClicked(i)} />
           </div>
         ))}
       </div>
+      {agari && (
+        <div className='result' role='status'>
+          <h2>ツモ和了!</h2>
+          {yaku.length > 0
+            ? (
+              <>
+                <ul>
+                  {yaku.map((y) => (
+                    <li key={y.name}>
+                      <span>{y.name}</span>
+                      <span>{y.han >= YAKUMAN ? '役満' : `${y.han} 翻`}</span>
+                    </li>
+                  ))}
+                </ul>
+                <p className='total'>{totalText}</p>
+              </>
+            )
+            : <p className='total'>役なし</p>}
+        </div>
+      )}
       <div className='buttons'>
         <button className='reset' onClick={resetHands}>
           配牌（リセット）
