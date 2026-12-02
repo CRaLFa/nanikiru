@@ -15,6 +15,7 @@ export type Situation = {
   ippatsu?: boolean
   lastTile?: boolean // 山の最後の牌での和了 (ツモなら海底摸月、ロンなら河底撈魚)
   firstDraw?: boolean // 鳴きの入らない第一ツモでの和了 (親なら天和、子なら地和)
+  rinshan?: boolean // 槓をして引いた嶺上牌での和了
 }
 
 // 役満は 13 翻として返す。
@@ -95,7 +96,8 @@ const waitOf = (block: Block, winTile: number): Wait => {
 const containsTile = (block: Block, t: number) =>
   block.kind === 'chi' ? t >= block.tile && t <= block.tile + 2 : block.tile === t
 
-// 手牌の構成牌だけで決まる役満
+// 手牌の構成牌だけで決まる役満。
+// tiles には暗槓の牌も入れ、counts は手の内の牌だけを数えたものを渡す。
 const tileYakuman = (tiles: number[], counts: number[]): Yaku[] => {
   const result: Yaku[] = []
   if (tiles.every(isHonor)) {
@@ -107,7 +109,8 @@ const tileYakuman = (tiles: number[], counts: number[]): Yaku[] => {
   if (tiles.every(isTerminal)) {
     result.push({ name: '清老頭', han: YAKUMAN })
   }
-  // 九蓮宝燈: 1 種類の数牌で 1112345678999 + 同じ色の 1 枚
+  // 九蓮宝燈: 1 種類の数牌で 1112345678999 + 同じ色の 1 枚。
+  // 暗槓した牌は counts に入らないので、暗槓があれば成立しない
   if (!tiles.some(isHonor) && new Set(tiles.map(suitOf)).size === 1) {
     const base = 7 + suitOf(tiles[0]) * 9
     if ([3, 1, 1, 1, 1, 1, 1, 1, 3].every((need, n) => counts[base + n] >= need)) {
@@ -224,6 +227,9 @@ const situationYaku = (sit: Situation): Yaku[] => {
   if (sit.tsumo) {
     result.push({ name: '門前清自摸和', han: 1 })
   }
+  if (sit.rinshan) {
+    result.push({ name: '嶺上開花', han: 1 })
+  }
   if (sit.lastTile) {
     result.push({ name: sit.tsumo ? '海底摸月' : '河底撈魚', han: 1 })
   }
@@ -232,15 +238,24 @@ const situationYaku = (sit: Situation): Yaku[] => {
 
 const totalHan = (yaku: Yaku[]) => yaku.reduce((sum, y) => sum + y.han, 0)
 
-// 門前の 14 枚の手牌で成立する役を返す。
+// 門前の手牌で成立する役を返す。
+// tiles は手の内の牌 (暗槓がなければ 14 枚)、kans は暗槓した牌の種類。
 // 面子の分け方や待ちの取り方が複数あるときは、翻数が最も高くなる解釈を採る。
 // 和了形でないか、和了牌が手牌にないときは空の配列を返す。
-export const judgeYaku = (tiles: number[], sit: Situation): Yaku[] => {
+export const judgeYaku = (tiles: number[], sit: Situation, kans: number[] = []): Yaku[] => {
   if (!isAgari(tiles) || !tiles.includes(sit.winTile)) {
     return []
   }
   const counts = Array<number>(34).fill(0)
   tiles.forEach((t) => counts[t]++)
+  // 構成牌で決まる役は暗槓の牌も含めて見る。暗槓は暗刻として数える
+  const all = [...tiles, ...kans.flatMap((t) => [t, t, t, t])]
+  const kanBlocks: Block[] = kans.map((t) => ({ kind: 'pon', tile: t }))
+  const kanYaku: Yaku[] = kans.length === 4
+    ? [{ name: '四槓子', han: YAKUMAN }]
+    : kans.length === 3
+    ? [{ name: '三槓子', han: 2 }]
+    : []
 
   // 各解釈で付く役 (状況役を除く)
   const candidates: Yaku[][] = []
@@ -251,12 +266,17 @@ export const judgeYaku = (tiles: number[], sit: Situation): Yaku[] => {
     candidates.push([{ name: '七対子', han: 2 }, ...tileYaku(tiles)])
   }
   listDecompositions(counts).forEach((blocks) => {
+    // 和了牌で完成するのは手の内のブロックだけなので、暗槓は待ちの候補に入れない
     blocks.filter((b) => containsTile(b, sit.winTile)).forEach((b) => {
-      candidates.push([...blockYaku(blocks, waitOf(b, sit.winTile), sit), ...tileYaku(tiles)])
+      candidates.push([
+        ...blockYaku([...blocks, ...kanBlocks], waitOf(b, sit.winTile), sit),
+        ...kanYaku,
+        ...tileYaku(all),
+      ])
     })
   })
 
-  const extraYakuman = [...tileYakuman(tiles, counts)]
+  const extraYakuman = [...tileYakuman(all, counts)]
   if (sit.firstDraw && sit.tsumo) {
     extraYakuman.push({ name: sit.seatWind === 0 ? '天和' : '地和', han: YAKUMAN })
   }

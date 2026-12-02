@@ -47,6 +47,16 @@ describe('calcShanten', () => {
   it('14 枚の手牌も数えられる', () => {
     expect(calcShanten(hand('m123 m456 s789 p23 p99 z1'))).toBe(0)
   })
+
+  it('暗槓 1 組につき 3 枚少ない手牌は、暗槓を完成した面子として数える', () => {
+    expect(calcShanten(hand('m123 m456 s789 p99'))).toBe(-1)
+    expect(calcShanten(hand('m123 m456 s78 p99'))).toBe(0)
+    expect(calcShanten(hand('m123 m456 p2 p99 z1'))).toBe(1)
+  })
+
+  it('暗槓があれば七対子と国士無双を候補にしない', () => {
+    expect(calcShanten(hand('m19 s19 p19 z1234'))).toBe(6)
+  })
 })
 
 describe('discardHints', () => {

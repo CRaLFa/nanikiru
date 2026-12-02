@@ -11,7 +11,8 @@ const countTiles = (tiles: number[]) => {
 
 // 4 面子 1 雀頭の向聴数。
 // 面子・塔子・雀頭の取り方を全て試し、8 - 面子 × 2 - 塔子 - 雀頭 の最小値を採る。
-const standardShanten = (counts: number[]): number => {
+// kans は暗槓の数で、完成した面子として最初から数える。
+const standardShanten = (counts: number[], kans = 0): number => {
   let best = 8
   const search = (from: number, mentsu: number, taatsu: number, pair: number) => {
     let i = from
@@ -55,7 +56,7 @@ const standardShanten = (counts: number[]): number => {
     search(i + 1, mentsu, taatsu, pair)
     counts[i] = c
   }
-  search(0, 0, 0, 0)
+  search(0, kans, 0, 0)
   return best
 }
 
@@ -73,9 +74,14 @@ const kokushiShanten = (counts: number[]): number => {
 
 // 13 枚か 14 枚の門前の手牌の向聴数を返す (0 が聴牌、-1 が和了)。
 // 4 面子 1 雀頭・七対子・国士無双のうち最も小さいものを採る。
+// 暗槓 1 組につき手牌は 3 枚減るので、枚数から暗槓の数を求める。
+// 暗槓があれば七対子と国士無双にはならないので、4 面子 1 雀頭だけを数える。
 export const calcShanten = (tiles: number[]): number => {
   const counts = countTiles(tiles)
-  return Math.min(standardShanten(counts), chiitoiShanten(counts), kokushiShanten(counts))
+  const kans = Math.floor((14 - tiles.length) / 3)
+  return kans > 0
+    ? standardShanten(counts, kans)
+    : Math.min(standardShanten(counts), chiitoiShanten(counts), kokushiShanten(counts))
 }
 
 export type DiscardHint = {

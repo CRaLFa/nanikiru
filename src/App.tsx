@@ -26,8 +26,12 @@ const getImageUrl = (hand: number) => {
   return `${import.meta.env.BASE_URL}images/${fileName}`
 }
 
-// 配牌のたびに画像の取得を待って表示が遅れないよう、34 種類を最初に全部読み込んでおく。
+// 牌の裏の画像 (暗槓の両端に使う)
+const BACK_URL = `${import.meta.env.BASE_URL}images/back.png`
+
+// 配牌のたびに画像の取得を待って表示が遅れないよう、34 種類と裏の画像を最初に全部読み込んでおく。
 for (let tile = 0; tile < 34; tile++) new Image().src = getImageUrl(tile)
+new Image().src = BACK_URL
 
 const HONOR_NAMES = ['東', '南', '西', '北', '中', '發', '白']
 const NUMBER_NAMES = ['一', '二', '三', '四', '五', '六', '七', '八', '九']
@@ -47,10 +51,15 @@ function App() {
   // 立直を宣言した直後の河の枚数 (宣言していなければ null)
   const [riichiAt, setRiichiAt] = useState<number | null>(null)
   const [showHints, setShowHints] = useState(false)
+  // 暗槓した牌の種類。暗槓 1 組につき手牌は 3 枚減る
+  const [kans, setKans] = useState<number[]>([])
+  // 最後に引いた牌が嶺上牌か
+  const [rinshan, setRinshan] = useState(false)
 
   // 画面には場風や自風の状態がないので、東場の東家 (親) のツモ和了として役を判定する。
   // 配牌のままの和了は第一ツモ (天和)、山の最後の牌での和了は海底摸月として扱う。
   // 最初の打牌での立直はダブル立直、立直した直後のツモでの和了は一発として扱う。
+  // 暗槓が入ると第一巡ではなくなるのでダブル立直にしない。嶺上牌は山の最後の牌に数えない。
   const agari = isAgari(hands)
   const yaku = agari
     ? judgeYaku(hands, {
@@ -60,20 +69,22 @@ function App() {
       seatWind: 0,
       firstDraw: !drawn,
       riichi: riichiAt !== null,
-      doubleRiichi: riichiAt === 1,
+      doubleRiichi: riichiAt === 1 && kans.length === 0,
       ippatsu: riichiAt === river.length,
-      lastTile: drawn && deck.length === 0,
-    })
+      lastTile: drawn && deck.length === 0 && !rinshan,
+      rinshan,
+    }, kans)
     : []
   const totalHan = yaku.reduce((sum, y) => sum + y.han, 0)
   const yakumanCount = Math.floor(totalHan / YAKUMAN)
   const totalText = yakumanCount > 1 ? `${yakumanCount} 倍役満` : yakumanCount === 1 ? '役満' : `${totalHan} 翻`
 
   // 切る牌を選べる間だけ、牌ごとの向聴数と受け入れを求める
-  const choosing = hands.length === 14 && !agari && riichiAt === null
+  const choosing = hands.length > 0 && !agari && riichiAt === null
+  // 暗槓の 4 枚は河と同じく見えている牌として、受け入れ枚数から引く
   const hints = useMemo(
-    () => showHints && choosing ? discardHints(hands, river) : null,
-    [showHints, choosing, hands, river],
+    () => showHints && choosing ? discardHints(hands, [...river, ...kans.flatMap((t) => [t, t, t, t])]) : null,
+    [showHints, choosing, hands, river, kans],
   )
   // 切った後の向聴数が最も小さく、その中で受け入れ枚数が最も多い牌を目立たせる
   const bestHint = hints && [...hints.values()].reduce((a, b) =>
@@ -96,6 +107,23 @@ function App() {
   // 選んでいる牌を切ると聴牌になる時だけ立直できる
   const canRiichi = riichiAt === null && selected >= 0 && isTenpai(hands.filter((_, i) => i !== selected))
 
+  // 選んでいる牌が手牌に 4 枚あり、嶺上牌を引ける時だけ暗槓できる。
+  // shortcut: 立直した後は暗槓できない、待ちが変わらない暗槓を許すなら待ちの比較を足す。
+  const canKan = riichiAt === null && selected >= 0 && deck.length > 0
+    && hands.filter((t) => t === hands[selected]).length === 4
+
+  const kan = () => {
+    const tile = hands[selected]
+    setSelected(-1)
+    const arr = sort(hands.filter((t) => t !== tile))
+    // shortcut: 王牌を分けていないので嶺上牌は山の末尾から引く、王牌を山から除くようになったら王牌から引く。
+    arr.push(deck.pop()!)
+    setHands(arr)
+    setKans([...kans, tile])
+    setDrawn(true)
+    setRinshan(true)
+  }
+
   const discard = (idx: number, declareRiichi = false) => {
     if (deck.length < 1) {
       window.alert('山に牌がありません')
@@ -109,6 +137,7 @@ function App() {
     setHands(arr)
     setRiver([...river, hands[idx]])
     setDrawn(true)
+    setRinshan(false)
     if (declareRiichi) {
       setRiichiAt(river.length + 1)
     }
@@ -127,6 +156,8 @@ function App() {
     setSelected(-1)
     setRiver([])
     setRiichiAt(null)
+    setKans([])
+    setRinshan(false)
     deck = initTiles()
     setHands(sort(deck.splice(0, 14)))
   }
@@ -174,12 +205,20 @@ function App() {
             )}
           </button>
         ))}
+        {kans.map((tile) => (
+          <div key={tile} className='kan' role='group' aria-label={`暗槓 ${getTileName(tile)}`}>
+            {/* 暗槓は両端の 2 枚を裏返して置く */}
+            {[0, 1, 2, 3].map((i) =>
+              <img key={i} src={i % 3 === 0 ? BACK_URL : getImageUrl(tile)} alt='' />
+            )}
+          </div>
+        ))}
       </div>
       {hands.length > 0 && !agari && (
         <>
           <p className='hint'>
             {riichiAt === null
-              ? '牌を 1 回押すと選び、もう 1 回押すと切る。聴牌になる牌を選ぶと立直できる。'
+              ? '牌を 1 回押すと選び、もう 1 回押すと切る。聴牌になる牌を選ぶと立直、4 枚ある牌を選ぶと暗槓できる。'
               : '立直中は引いた牌しか切れない。'}
           </p>
           {selectedHint && (
@@ -193,6 +232,9 @@ function App() {
             <div className='buttons'>
               <button disabled={!canRiichi} onClick={() => discard(selected, true)}>
                 選んだ牌で立直
+              </button>
+              <button disabled={!canKan} onClick={kan}>
+                選んだ牌を暗槓
               </button>
               <button aria-pressed={showHints} onClick={() => setShowHints(!showHints)}>
                 {showHints ? 'ヒントを隠す' : 'ヒントを表示'}
