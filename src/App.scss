@@ -30,6 +30,16 @@
   gap: calc(var(--hand-w) * 0.45) calc(var(--hand-w) / 30);
 }
 
+// 暗槓した牌は手牌の右に、手牌より小さく並べる
+.kan {
+  display: flex;
+  margin-left: calc(var(--hand-w) / 2);
+
+  > img {
+    width: calc(var(--hand-w) * 0.8);
+  }
+}
+
 .lead {
   align-self: center;
   margin: 0;

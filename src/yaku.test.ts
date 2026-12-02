@@ -179,6 +179,34 @@ describe('judgeYaku', () => {
     })
   })
 
+  describe('暗槓', () => {
+    // 既定の状況は他の describe と同じ (東場の南家がロン和了)
+    const judgeKan = (text: string, winTile: string, kans: string, sit: Partial<Situation> = {}) =>
+      judgeYaku(hand(text), { winTile: tile(winTile), tsumo: false, roundWind: 0, seatWind: 1, ...sit }, hand(kans))
+    const kanNames = (...args: Parameters<typeof judgeKan>) => judgeKan(...args).map((y) => y.name).sort()
+
+    it('嶺上牌でのツモ和了に嶺上開花を付け、暗槓した役牌も数える', () => {
+      expect(kanNames('m123 m456 s789 p99', 'm6', 'z1', { tsumo: true, rinshan: true }))
+        .toEqual(sorted('場風 東', '嶺上開花', '門前清自摸和'))
+    })
+
+    it('暗槓は暗刻として数え、3 組なら三槓子とする', () => {
+      expect(kanNames('m123 p99', 'm3', 's2 s4 p6')).toEqual(sorted('三暗刻', '三槓子'))
+    })
+
+    it('暗槓が 4 組なら四槓子と四暗刻の 2 倍役満とする', () => {
+      const yaku = judgeKan('p99', 'p9', 'm2 s2 s4 p6')
+      expect(yaku.map((y) => y.name).sort()).toEqual(sorted('四暗刻', '四槓子'))
+      expect(yaku.reduce((sum, y) => sum + y.han, 0)).toBe(YAKUMAN * 2)
+    })
+
+    it('暗槓の牌も手牌の構成牌に数える', () => {
+      // 東の暗槓があるので断么九は付かない
+      expect(kanNames('m234 m567 s234 p55', 'm7', 'z1')).toEqual(['場風 東'])
+      expect(kanNames('m234 m567 m999 m88', 'm8', 'm1')).toEqual(['清一色'])
+    })
+  })
+
   describe('解釈の選び方', () => {
     it('萬111222333 は一盃口より翻数の高い三暗刻として数える', () => {
       expect(names('m111222333 s456 p55', 'p5', { tsumo: true })).toEqual(sorted('三暗刻', '門前清自摸和'))

@@ -36,9 +36,11 @@ const canFormMelds = (counts: number[]): boolean => {
   return false
 }
 
-// 14 枚の手牌が和了形 (4面子1雀頭・七対子・国士無双) かどうかを判定する
+// 手牌が和了形 (4面子1雀頭・七対子・国士無双) かどうかを判定する。
+// 暗槓 1 組につき手牌は 3 枚減るので、14 枚から 3 枚ずつ少ない手牌も受け付ける。
+// 七対子と国士無双は 14 枚ないと条件を満たさないので、暗槓のある手牌では成立しない。
 export const isAgari = (tiles: number[]): boolean => {
-  if (tiles.length !== 14) {
+  if (tiles.length % 3 !== 2) {
     return false
   }
   const counts = Array<number>(34).fill(0)
@@ -66,8 +68,8 @@ export const isAgari = (tiles: number[]): boolean => {
   return false
 }
 
-// 13 枚の手牌が聴牌 (あと 1 枚で和了) かどうかを判定する。
+// 牌を切った後の手牌 (13 枚、暗槓 1 組につき 3 枚減る) が聴牌 (あと 1 枚で和了) かどうかを判定する。
 // 手牌で 4 枚使い切っている牌は待ちに数えない。
 export const isTenpai = (tiles: number[]): boolean =>
-  tiles.length === 13
+  tiles.length % 3 === 1
   && [...Array(34).keys()].some((t) => tiles.filter((x) => x === t).length < 4 && isAgari([...tiles, t]))
