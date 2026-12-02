@@ -26,8 +26,12 @@ const getImageUrl = (hand: number) => {
   return `${import.meta.env.BASE_URL}images/${fileName}`
 }
 
-// 配牌のたびに画像の取得を待って表示が遅れないよう、34 種類を最初に全部読み込んでおく。
+// 牌の裏の画像 (暗槓の両端に使う)
+const BACK_URL = `${import.meta.env.BASE_URL}images/back.png`
+
+// 配牌のたびに画像の取得を待って表示が遅れないよう、34 種類と裏の画像を最初に全部読み込んでおく。
 for (let tile = 0; tile < 34; tile++) new Image().src = getImageUrl(tile)
+new Image().src = BACK_URL
 
 const HONOR_NAMES = ['東', '南', '西', '北', '中', '發', '白']
 const NUMBER_NAMES = ['一', '二', '三', '四', '五', '六', '七', '八', '九']
@@ -203,7 +207,10 @@ function App() {
         ))}
         {kans.map((tile) => (
           <div key={tile} className='kan' role='group' aria-label={`暗槓 ${getTileName(tile)}`}>
-            {[0, 1, 2, 3].map((i) => <img key={i} src={getImageUrl(tile)} alt='' />)}
+            {/* 暗槓は両端の 2 枚を裏返して置く */}
+            {[0, 1, 2, 3].map((i) =>
+              <img key={i} src={i % 3 === 0 ? BACK_URL : getImageUrl(tile)} alt='' />
+            )}
           </div>
         ))}
       </div>
