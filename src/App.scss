@@ -33,7 +33,11 @@
 // 暗槓した牌は手牌の右に、手牌より小さく並べる
 .kan {
   display: flex;
+  gap: calc(var(--hand-w) / 30);
   margin-left: calc(var(--hand-w) / 2);
+  // 手牌の下にヒントが付くと下揃えではずれるので、上で揃えて牌の高さの差 (幅の 0.2 × 4/3) だけ下げる
+  align-self: flex-start;
+  margin-top: calc(var(--hand-w) * 4 / 15);
 
   > img {
     width: calc(var(--hand-w) * 0.8);
