@@ -83,18 +83,21 @@ function App() {
   const redCount = hands.filter(isRed).length + kans.filter(isFive).length
   const agari = isAgari(kinds)
   const yaku = agari
-    ? addRedDora(judgeYaku(kinds, {
-      winTile: kinds[kinds.length - 1],
-      tsumo: true,
-      roundWind: 0,
-      seatWind: 0,
-      firstDraw: !drawn,
-      riichi: riichiAt !== null,
-      doubleRiichi: riichiAt === 1 && kans.length === 0,
-      ippatsu: riichiAt === river.length,
-      lastTile: drawn && deck.length === 0 && !rinshan,
-      rinshan,
-    }, kans), redCount)
+    ? addRedDora(
+      judgeYaku(kinds, {
+        winTile: kinds[kinds.length - 1],
+        tsumo: true,
+        roundWind: 0,
+        seatWind: 0,
+        firstDraw: !drawn,
+        riichi: riichiAt !== null,
+        doubleRiichi: riichiAt === 1 && kans.length === 0,
+        ippatsu: riichiAt === river.length,
+        lastTile: drawn && deck.length === 0 && !rinshan,
+        rinshan,
+      }, kans),
+      redCount,
+    )
     : []
   const totalHan = yaku.reduce((sum, y) => sum + y.han, 0)
   const yakumanCount = Math.floor(totalHan / YAKUMAN)
@@ -104,13 +107,15 @@ function App() {
   const choosing = hands.length > 0 && !agari && riichiAt === null
   // 暗槓の 4 枚は河と同じく見えている牌として、受け入れ枚数から引く
   const hints = useMemo(
-    () => showHints && choosing ? discardHints(kinds, [...river.map(toKind), ...kans.flatMap((t) => [t, t, t, t])]) : null,
+    () =>
+      showHints && choosing ? discardHints(kinds, [...river.map(toKind), ...kans.flatMap((t) => [t, t, t, t])]) : null,
     [showHints, choosing, kinds, river, kans],
   )
   // 切った後の向聴数が最も小さく、その中で受け入れ枚数が最も多い牌を目立たせる
-  const bestHint = hints && [...hints.values()].reduce((a, b) =>
-    b.shanten < a.shanten || (b.shanten === a.shanten && b.count > a.count) ? b : a
-  )
+  const bestHint = hints
+    && [...hints.values()].reduce((a, b) =>
+      b.shanten < a.shanten || (b.shanten === a.shanten && b.count > a.count) ? b : a
+    )
   const selectedHint = hints?.get(kinds[selected])
   const getShantenText = (shanten: number) => shanten === 0 ? '聴牌' : `${shanten}向聴`
 
@@ -187,7 +192,9 @@ function App() {
   return (
     <>
       <h1>何切る?</h1>
-      {hands.length > 0 && <p className='info'>山の残り {deck.length} 枚 / {river.length + 1} 巡目{riichiAt !== null && ' / 立直中'}</p>}
+      {hands.length > 0 && (
+        <p className='info'>山の残り {deck.length} 枚 / {river.length + 1} 巡目{riichiAt !== null && ' / 立直中'}</p>
+      )}
       {/* 実際の卓と同じく、河は手牌の向こう側 (画面の上) に置く */}
       {hands.length > 0 && (
         <div id='river' aria-label='河'>
@@ -216,7 +223,8 @@ function App() {
             <img src={getImageUrl(hand)} alt={getTileName(hand)} />
             {hints?.has(kinds[i]) && (
               <span
-                className={hints.get(kinds[i])!.shanten === bestHint!.shanten && hints.get(kinds[i])!.count === bestHint!.count
+                className={hints.get(kinds[i])!.shanten === bestHint!.shanten
+                    && hints.get(kinds[i])!.count === bestHint!.count
                   ? 'tip best'
                   : 'tip'}
               >
@@ -230,9 +238,13 @@ function App() {
         {kans.map((tile) => (
           <div key={tile} className='kan' role='group' aria-label={`暗槓 ${getTileName(tile)}`}>
             {/* 暗槓は両端の 2 枚を裏返して置く。五の暗槓は表の 1 枚を赤五にする */}
-            {[0, 1, 2, 3].map((i) =>
-              <img key={i} src={i % 3 === 0 ? BACK_URL : getImageUrl(i === 1 && isFive(tile) ? tile + 0.5 : tile)} alt='' />
-            )}
+            {[0, 1, 2, 3].map((i) => (
+              <img
+                key={i}
+                src={i % 3 === 0 ? BACK_URL : getImageUrl(i === 1 && isFive(tile) ? tile + 0.5 : tile)}
+                alt=''
+              />
+            ))}
           </div>
         ))}
       </div>
