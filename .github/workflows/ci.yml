@@ -1,4 +1,4 @@
-# デプロイは Cloudflare の Workers Builds が行うので、ここでは lint・テスト・ビルドだけを確かめる。
+# デプロイは Cloudflare の Workers Builds が行うので、ここでは lint・整形・テスト・ビルドだけを確かめる。
 name: CI
 
 on:
@@ -17,5 +17,6 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run lint
+      - run: npm run fmt:check
       - run: npm test
       - run: npm run build

@@ -23,16 +23,17 @@ npm i
 npm run dev      # start the dev server
 npm test         # run unit tests (Vitest)
 npm run lint     # run ESLint
+npm run fmt      # format the code (dprint)
 npm run build    # type-check and build into dist/
 npm run deploy   # build and deploy to Cloudflare Workers
 ```
 
-| File | Role |
-| --- | --- |
-| `src/App.tsx` | UI and game flow |
+| File             | Role                            |
+| ---------------- | ------------------------------- |
+| `src/App.tsx`    | UI and game flow                |
 | `src/shanten.ts` | Shanten count and discard hints |
-| `src/agari.ts` | Winning hand detection |
-| `src/yaku.ts` | Yaku and han calculation |
+| `src/agari.ts`   | Winning hand detection          |
+| `src/yaku.ts`    | Yaku and han calculation        |
 
 ## Attribution
 

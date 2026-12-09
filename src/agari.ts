@@ -5,7 +5,7 @@
 const YAOCHU = [0, 1, 2, 3, 4, 5, 6, 7, 15, 16, 24, 25, 33]
 
 // 順子の先頭になれる牌か (数牌の 1-7)
-export const canStartRun =(tile: number) => tile >= 7 && (tile - 7) % 9 <= 6
+export const canStartRun = (tile: number) => tile >= 7 && (tile - 7) % 9 <= 6
 
 // 残りの牌すべてを面子 (刻子・順子) に分解できるか
 const canFormMelds = (counts: number[]): boolean => {
