@@ -14,7 +14,7 @@ Discard tiles one by one from a starting hand and aim for a winning hand (tsumo 
 3. When the selected tile leaves you in tenpai, **選んだ牌で立直** declares riichi with it. After riichi you can only discard the tile you just drew.
 4. When you hold all four copies of the selected tile, **選んだ牌を暗槓** declares a concealed kan and draws a replacement tile. You cannot declare a kan after riichi.
 5. **ヒントを表示** shows, for each tile, the shanten count and the number of accepted tiles after discarding it. The best choice is highlighted, and the selected tile's accepted tiles are listed below the hand.
-6. When you complete a hand, the yaku and the total han are shown.
+6. When you complete a hand, the yaku and the total han are shown. One of the four copies of each five (萬・索・筒) is a red five, and each red five in a winning hand adds one han.
 
 ## Development
 

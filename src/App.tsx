@@ -2,10 +2,17 @@ import { useMemo, useState } from 'react'
 import { isAgari, isTenpai } from './agari.ts'
 import './App.scss'
 import { discardHints } from './shanten.ts'
-import { judgeYaku, YAKUMAN } from './yaku.ts'
+import { addRedDora, judgeYaku, YAKUMAN } from './yaku.ts'
+
+// 赤五は普通の五に 0.5 を足した数で表す (赤五萬 11.5、赤五索 20.5、赤五筒 29.5)。
+// 並べ替えると普通の五の隣に来る。判定には toKind で普通の五に直してから渡す。
+const toKind = (tile: number) => Math.floor(tile)
+const isRed = (tile: number) => tile % 1 !== 0
+const isFive = (kind: number) => kind >= 7 && (kind - 7) % 9 === 4
 
 const initTiles = () => {
-  const tiles = [...Array(136).keys()].map((n) => n % 34)
+  // 五萬・五索・五筒は 4 枚のうち 1 枚ずつを赤五にする
+  const tiles = [...Array(136).keys()].map((n) => n < 34 && isFive(n) ? n + 0.5 : n % 34)
   // shuffle tiles
   for (let i = tiles.length - 1; i >= 0; i--) {
     const r = Math.floor(Math.random() * (i + 1))
@@ -21,16 +28,22 @@ const sort = (tiles: number[]) => {
     .map((n) => n > 33 ? n - 34 : n)
 }
 
+const RED_IMAGE_NAMES = ['Man5-Dora', 'Sou5-Dora', 'Pin5-Dora']
+
 const getImageUrl = (hand: number) => {
-  const fileName = `U+${(0x1F000 + hand).toString(16).toUpperCase()}.png`
-  return `${import.meta.env.BASE_URL}images/${fileName}`
+  // Unicode に赤五の符号はないので、赤五の画像は出典のファイル名で置いている
+  const fileName = isRed(hand)
+    ? RED_IMAGE_NAMES[Math.floor((hand - 7) / 9)]
+    : `U+${(0x1F000 + hand).toString(16).toUpperCase()}`
+  return `${import.meta.env.BASE_URL}images/${fileName}.png`
 }
 
 // 牌の裏の画像 (暗槓の両端に使う)
 const BACK_URL = `${import.meta.env.BASE_URL}images/back.png`
 
-// 配牌のたびに画像の取得を待って表示が遅れないよう、34 種類と裏の画像を最初に全部読み込んでおく。
+// 配牌のたびに画像の取得を待って表示が遅れないよう、34 種類と赤五と裏の画像を最初に全部読み込んでおく。
 for (let tile = 0; tile < 34; tile++) new Image().src = getImageUrl(tile)
+for (const tile of [11.5, 20.5, 29.5]) new Image().src = getImageUrl(tile)
 new Image().src = BACK_URL
 
 const HONOR_NAMES = ['東', '南', '西', '北', '中', '發', '白']
@@ -38,8 +51,12 @@ const NUMBER_NAMES = ['一', '二', '三', '四', '五', '六', '七', '八', '�
 const SUIT_NAMES = ['萬', '索', '筒']
 
 // 牌の名前 (画像の代替テキストに使う)
-const getTileName = (tile: number) =>
-  tile < 7 ? HONOR_NAMES[tile] : NUMBER_NAMES[(tile - 7) % 9] + SUIT_NAMES[Math.floor((tile - 7) / 9)]
+const getTileName = (tile: number): string =>
+  isRed(tile)
+    ? '赤' + getTileName(toKind(tile))
+    : tile < 7
+    ? HONOR_NAMES[tile]
+    : NUMBER_NAMES[(tile - 7) % 9] + SUIT_NAMES[Math.floor((tile - 7) / 9)]
 
 let deck: number[]
 
@@ -60,10 +77,14 @@ function App() {
   // 配牌のままの和了は第一ツモ (天和)、山の最後の牌での和了は海底摸月として扱う。
   // 最初の打牌での立直はダブル立直、立直した直後のツモでの和了は一発として扱う。
   // 暗槓が入ると第一巡ではなくなるのでダブル立直にしない。嶺上牌は山の最後の牌に数えない。
-  const agari = isAgari(hands)
+  // 判定に渡す手牌 (赤五を普通の五に直したもの)
+  const kinds = useMemo(() => hands.map(toKind), [hands])
+  // 五の暗槓は 4 枚全部を使うので、赤五を必ず 1 枚含む
+  const redCount = hands.filter(isRed).length + kans.filter(isFive).length
+  const agari = isAgari(kinds)
   const yaku = agari
-    ? judgeYaku(hands, {
-      winTile: hands[hands.length - 1],
+    ? addRedDora(judgeYaku(kinds, {
+      winTile: kinds[kinds.length - 1],
       tsumo: true,
       roundWind: 0,
       seatWind: 0,
@@ -73,7 +94,7 @@ function App() {
       ippatsu: riichiAt === river.length,
       lastTile: drawn && deck.length === 0 && !rinshan,
       rinshan,
-    }, kans)
+    }, kans), redCount)
     : []
   const totalHan = yaku.reduce((sum, y) => sum + y.han, 0)
   const yakumanCount = Math.floor(totalHan / YAKUMAN)
@@ -83,14 +104,14 @@ function App() {
   const choosing = hands.length > 0 && !agari && riichiAt === null
   // 暗槓の 4 枚は河と同じく見えている牌として、受け入れ枚数から引く
   const hints = useMemo(
-    () => showHints && choosing ? discardHints(hands, [...river, ...kans.flatMap((t) => [t, t, t, t])]) : null,
-    [showHints, choosing, hands, river, kans],
+    () => showHints && choosing ? discardHints(kinds, [...river.map(toKind), ...kans.flatMap((t) => [t, t, t, t])]) : null,
+    [showHints, choosing, kinds, river, kans],
   )
   // 切った後の向聴数が最も小さく、その中で受け入れ枚数が最も多い牌を目立たせる
   const bestHint = hints && [...hints.values()].reduce((a, b) =>
     b.shanten < a.shanten || (b.shanten === a.shanten && b.count > a.count) ? b : a
   )
-  const selectedHint = hints?.get(hands[selected])
+  const selectedHint = hints?.get(kinds[selected])
   const getShantenText = (shanten: number) => shanten === 0 ? '聴牌' : `${shanten}向聴`
 
   const getHandClass = (idx: number) => {
@@ -105,17 +126,18 @@ function App() {
   }
 
   // 選んでいる牌を切ると聴牌になる時だけ立直できる
-  const canRiichi = riichiAt === null && selected >= 0 && isTenpai(hands.filter((_, i) => i !== selected))
+  const canRiichi = riichiAt === null && selected >= 0 && isTenpai(kinds.filter((_, i) => i !== selected))
 
   // 選んでいる牌が手牌に 4 枚あり、嶺上牌を引ける時だけ暗槓できる。
   // shortcut: 立直した後は暗槓できない、待ちが変わらない暗槓を許すなら待ちの比較を足す。
   const canKan = riichiAt === null && selected >= 0 && deck.length > 0
-    && hands.filter((t) => t === hands[selected]).length === 4
+    && kinds.filter((t) => t === kinds[selected]).length === 4
 
   const kan = () => {
-    const tile = hands[selected]
+    // 暗槓した牌は種類で持つ (赤五を含むかは種類から分かる)
+    const tile = kinds[selected]
     setSelected(-1)
-    const arr = sort(hands.filter((t) => t !== tile))
+    const arr = sort(hands.filter((t) => toKind(t) !== tile))
     // shortcut: 王牌を分けていないので嶺上牌は山の末尾から引く、王牌を山から除くようになったら王牌から引く。
     arr.push(deck.pop()!)
     setHands(arr)
@@ -192,24 +214,24 @@ function App() {
             onClick={() => handClicked(i)}
           >
             <img src={getImageUrl(hand)} alt={getTileName(hand)} />
-            {hints?.has(hand) && (
+            {hints?.has(kinds[i]) && (
               <span
-                className={hints.get(hand)!.shanten === bestHint!.shanten && hints.get(hand)!.count === bestHint!.count
+                className={hints.get(kinds[i])!.shanten === bestHint!.shanten && hints.get(kinds[i])!.count === bestHint!.count
                   ? 'tip best'
                   : 'tip'}
               >
-                {getShantenText(hints.get(hand)!.shanten)}
+                {getShantenText(hints.get(kinds[i])!.shanten)}
                 <br />
-                {hints.get(hand)!.count}枚
+                {hints.get(kinds[i])!.count}枚
               </span>
             )}
           </button>
         ))}
         {kans.map((tile) => (
           <div key={tile} className='kan' role='group' aria-label={`暗槓 ${getTileName(tile)}`}>
-            {/* 暗槓は両端の 2 枚を裏返して置く */}
+            {/* 暗槓は両端の 2 枚を裏返して置く。五の暗槓は表の 1 枚を赤五にする */}
             {[0, 1, 2, 3].map((i) =>
-              <img key={i} src={i % 3 === 0 ? BACK_URL : getImageUrl(tile)} alt='' />
+              <img key={i} src={i % 3 === 0 ? BACK_URL : getImageUrl(i === 1 && isFive(tile) ? tile + 0.5 : tile)} alt='' />
             )}
           </div>
         ))}
