@@ -286,3 +286,10 @@ export const judgeYaku = (tiles: number[], sit: Situation, kans: number[] = []):
   })
   return results.reduce((best, r) => totalHan(r) > totalHan(best) ? r : best, [])
 }
+
+// 赤ドラの翻を足す。
+// ドラは役ではないので、役がない時と役満の時は足さない。
+export const addRedDora = (yaku: Yaku[], count: number): Yaku[] =>
+  count > 0 && yaku.length > 0 && yaku.every((y) => y.han < YAKUMAN)
+    ? [...yaku, { name: '赤ドラ', han: count }]
+    : yaku

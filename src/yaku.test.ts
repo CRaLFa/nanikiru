@@ -1,5 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import { judgeYaku, type Situation, YAKUMAN } from './yaku.ts'
+import { addRedDora, judgeYaku, type Situation, YAKUMAN } from './yaku.ts'
+
+describe('addRedDora', () => {
+  it('役がある時は赤ドラの枚数だけ翻を足す', () => {
+    expect(addRedDora([{ name: '立直', han: 1 }], 2)).toEqual([{ name: '立直', han: 1 }, { name: '赤ドラ', han: 2 }])
+  })
+
+  it('赤ドラがない時、役がない時、役満の時は足さない', () => {
+    expect(addRedDora([{ name: '立直', han: 1 }], 0)).toEqual([{ name: '立直', han: 1 }])
+    expect(addRedDora([], 1)).toEqual([])
+    expect(addRedDora([{ name: '国士無双', han: YAKUMAN }], 1)).toEqual([{ name: '国士無双', han: YAKUMAN }])
+  })
+})
 
 // 'm123 z55' のような表記を牌番号の配列にする。
 // m: 萬子, s: 索子, p: 筒子, z: 字牌 (1-7 が 東南西北中發白)
