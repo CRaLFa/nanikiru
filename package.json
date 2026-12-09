@@ -7,6 +7,8 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
+    "fmt": "dprint fmt",
+    "fmt:check": "dprint check",
     "test": "vitest run",
     "preview": "vite preview",
     "deploy": "npm run build && cf deploy dist"
@@ -21,6 +23,7 @@
     "@types/react-dom": "^18.3.0",
     "@vitejs/plugin-react": "^6.3.0",
     "cf": "^1.0.0-rc.7",
+    "dprint": "^0.66.3",
     "eslint": "^9.9.0",
     "eslint-plugin-react-hooks": "^5.1.0-rc.0",
     "eslint-plugin-react-refresh": "^0.4.9",

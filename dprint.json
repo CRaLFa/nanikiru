@@ -1,0 +1,21 @@
+{
+  "lineWidth": 120,
+  "typescript": {
+    "quoteStyle": "preferSingle",
+    "jsx.quoteStyle": "preferSingle",
+    "semicolons": "asi"
+  },
+  "excludes": [
+    ".claude",
+    "dist",
+    "public",
+    "package-lock.json"
+  ],
+  "plugins": [
+    "npm:@dprint/typescript@0.104.1",
+    "npm:@dprint/json@0.28.3",
+    "npm:@dprint/markdown@0.31.0",
+    "npm:dprint-plugin-malva@0.16.2",
+    "npm:dprint-plugin-markup@0.28.0"
+  ]
+}
